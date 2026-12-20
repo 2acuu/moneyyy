@@ -499,7 +499,6 @@ const MallScene = {
     if (CONFIG.DEV_TOOLS) {   // 驗收用測試按鈕（正式版 DEV_TOOLS=false 即消失）
       this.ui.push(
         UI.button({ x: 700, y: 548, w: 112, h: 32, label: '🧪 衝動情境', style: 'secondary', size: 13, onClick: () => Mall.rollImpulse(true) }),
-        UI.button({ x: 822, y: 548, w: 114, h: 32, label: '＋$10,000', style: 'secondary', size: 13, onClick: () => { Finance.earn(10000, 'dev'); } })
       );
     }
   },
