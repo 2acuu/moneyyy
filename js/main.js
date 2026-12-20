@@ -112,6 +112,7 @@ const InputRouter = {
     if (SceneManager._tr) return false;          // 轉場中不接受輸入
     if (UI.hasModal()) { UI.modalMousePressed(x, y); return false; }
     const d = SceneManager._def;
+if (d && d.hud !== false && UI.hudMousePressed(x, y)) return false;
     if (d && d.mousePressed) {
       try { d.mousePressed(x, y, btn); } catch (e) { SceneManager._fail(e); }
     }
