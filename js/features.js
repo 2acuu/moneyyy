@@ -55,6 +55,10 @@ SceneManager.update = function () {
   const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
   function leg(a, b) {                         // 兩鎮之間的行車路線
     const A = at(a), B = at(b), mix = (t) => ({ x: A.x + (B.x - A.x) * t, z: A.z + (B.z - A.z) * t });
+    if (a === 'stockMarket' && b === 'mall') {
+      const m = at(b);
+      return [front(a), { x: m.x - 3.5, z: m.z + 0.2 }, front(b)];
+    }
     return [front(a), mix(0.3), mix(0.7), front(b)];
   }
   function route(from, to) {                   // 環狀路線，走站數較少的方向

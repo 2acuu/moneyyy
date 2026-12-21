@@ -477,8 +477,8 @@ const ISLE = 2;            // 島嶼邊長放大倍率
     const W = CONFIG.CANVAS_W, y = CONFIG.CANVAS_H * 0.2 + 118;
     push(); noStroke(); fill(10, 30, 52, 220); rect(W / 2 - 300, y, 600, 148, 14);
     fill(255); textAlign(CENTER, CENTER); textSize(18);
-    ['你是大學生，要靠生活費撐過 16 週的學期',
-     '每天分配行動點：打工、上課、休息、逛街、投資',
+    ['大學生 你準備好撐過這學期的16週了嗎？',
+     '每天分配行動點AP：打工、上課、休息、逛街、投資',
      '留意帳單、突發事件和詐騙，別讓自己破產',
      '期末依儲蓄、消費、風險與預備金給出評等'].forEach((l, i) => text(l, W / 2, y + 27 + i * 32));
     pop();
