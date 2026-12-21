@@ -674,7 +674,7 @@ const ISLE = Math.SQRT2;   // 邊長 ×√2 ＝ 面積 2 倍
     const solid = (x, z, w, d) => st.blocks.push([x, z, w, d]);
     TOWNS.forEach((t, i) => {
       const p = at(t.id);
-      [[-2.6, -1.2], [2.7, -0.8], [2.3, 1.7]].forEach(([dx, dz], k) => palm(g, p.x + dx, 0.35, p.z + dz, 1.5 + ((i + k) % 3) * 0.3));
+      [[-2.6, -1.2], [2.7, -0.8], [2.3, 1.7]].forEach(([dx, dz], k) => { if ((i * 3 + k) % 2) palm(g, p.x + dx, 0.35, p.z + dz, 1.5 + ((i + k) % 3) * 0.3); });   // 椰子樹減半
       scooter(g, p.x - 2.3, 0.38, p.z + 0.2, '#3d85c6'); scooter(g, p.x - 2.3 + 0.45, 0.38, p.z + 0.2, '#e5534b');
     });
     let p = at('homeTown'); temple(g, p.x, 0.35, p.z - 2.3, 0.75); solid(p.x, p.z - 2.3, 2, 1.4);
@@ -706,8 +706,6 @@ const ISLE = Math.SQRT2;   // 邊長 ×√2 ＝ 面積 2 倍
     C(g, 0.3, 0.22, 0.08, '#d9372b', 1.6, 0.58, -1.2, 16);                                                        // 紅色塑膠椅
     [-0.18, 0.18].forEach((x) => [-0.18, 0.18].forEach((z) => B(g, 0.06, 0.48, 0.06, '#c22f25', 1.6 + x, 0.3, -1.2 + z)));
     st.blocks.push([1.6, -1.2, 0.5, 0.5]);
-    const back = group(g, 0, 0, 0);
-    sign(back, '招財進寶', '#c0271d', -1.5, 1.7, -2.96);
     const anim = st.anim;
     st.anim = (t) => { anim(t); back.visible = Math.cos(THREE.MathUtils.degToRad(WORLD3D.AZIMUTH)) > -0.1; };
   }
