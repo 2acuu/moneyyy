@@ -112,6 +112,7 @@ const ISLE = Math.SQRT2;   // 邊長 ×√2 ＝ 面積 2 倍
     return { x: P(LISTS[id].find((b) => b.id === key)).x, z: 1.7 };
   }
   function walkable(id, x, z) {
+    if (id !== 'room' && (Stage3D.cur.blocks || []).some(([bx, bz, w, d]) => Math.abs(x - bx) < w / 2 + 0.2 && Math.abs(z - bz) < d / 2 + 0.2)) return false;
     if (id === 'room') return Math.abs(x) < 3.6 && z > -2.6 && z < 2.7 &&
       !Stage3D.cur.blocks.some(([bx, bz, w, d]) => Math.abs(x - bx) < w / 2 + 0.25 && Math.abs(z - bz) < d / 2 + 0.25);
     if (id !== 'island') {
@@ -356,8 +357,9 @@ const ISLE = Math.SQRT2;   // 邊長 ×√2 ＝ 面積 2 倍
     const W = CONFIG.CANVAS_W, H = CONFIG.CANVAS_H;
     push();
     textAlign(CENTER, CENTER); textStyle(BOLD); stroke(8, 30, 55, 190); strokeJoin(ROUND); fill(255);
-    strokeWeight(10); textSize(154); text('島嶼理財', W / 2, H * 0.24);
-    strokeWeight(5); textSize(40); text('用一個學期，學會分配生活費、存錢、投資，還有識破詐騙', W / 2, H * 0.24 + 76);
+    stroke('#9e1f18'); fill('#ffd36a'); strokeWeight(16); textSize(136); text('島嶼理財', W / 2, H * 0.2);
+    stroke(8, 30, 55, 200); fill(255);
+    strokeWeight(5); textSize(21); text('用一個學期，學會分配生活費、存錢、投資，還有識破詐騙', W / 2, H * 0.2 + 94);
     pop();
     Object.assign(this.ui[0], { x: W / 2 - 130, y: H * 0.77 });
     UI.drawAll(this.ui);
@@ -472,7 +474,7 @@ const ISLE = Math.SQRT2;   // 邊長 ×√2 ＝ 面積 2 倍
   const T = MapScenes.title, tDraw = T.draw;
   T.draw = function () {
     tDraw.call(this);
-    const W = CONFIG.CANVAS_W, y = CONFIG.CANVAS_H * 0.24 + 108;
+    const W = CONFIG.CANVAS_W, y = CONFIG.CANVAS_H * 0.2 + 118;
     push(); noStroke(); fill(10, 30, 52, 220); rect(W / 2 - 300, y, 600, 148, 14);
     fill(255); textAlign(CENTER, CENTER); textSize(18);
     ['你是大學生，要靠生活費撐過 16 週的學期',
@@ -505,7 +507,7 @@ const ISLE = Math.SQRT2;   // 邊長 ×√2 ＝ 面積 2 倍
       '\n寵物：' + player.pets.length + ' 隻\n目前：遊玩第 ' + playedDays() + ' 天';
   }
   MapScenes.island.openMenu = () => UI.dialog({
-    title: '選單', icon: '☰',
+    title: '選單', icon: '☰', body: '想了解什麼？',
     buttons: [
       { label: '小鎮介紹', primary: true, onClick: () => pages('小鎮介紹', TOWN_HELP, 0) },
       { label: '遊戲說明', primary: true, onClick: () => pages('設定與機制', RULE_HELP.concat(mySettings()), 0) },
@@ -601,5 +603,134 @@ const ISLE = Math.SQRT2;   // 邊長 ×√2 ＝ 面積 2 倍
     text('AP ' + player.ap + '/' + player.apMax + '　今天休息 ' + Day.counter('rest') + '/' + a.perDay + '　睡眠預估體力 +' + Day.sleepPreview(false).actual, 38, 551);
     text('方向鍵或點地板走動，拖曳旋轉視角', 38, 574);
     pop();
+  };
+})();
+
+/* ===== 台灣風景與細節 ===== */
+(function () {
+  if (typeof THREE === 'undefined') return;
+  const S = Stage3D;
+  const B = (g, w, h, d, c, x, y, z) => { const m = S._box(g, w, h, d, c, x, y, z); m.castShadow = m.receiveShadow = true; return m; };
+  const C = (g, rt, rb, h, c, x, y, z, n) => { const m = S._cyl(g, rt, rb, h, c, x, y, z, n); m.castShadow = true; return m; };
+  const group = (p, x, y, z) => { const g = new THREE.Group(); g.position.set(x, y, z); p.add(g); return g; };
+
+  function sign(g, words, bg, x, y, z) {                 // 直式招牌
+    const cv = document.createElement('canvas'), n = words.length;
+    cv.width = 128; cv.height = 120 * n;
+    const c = cv.getContext('2d');
+    c.fillStyle = bg; c.fillRect(0, 0, 128, cv.height);
+    c.strokeStyle = '#fff'; c.lineWidth = 6; c.strokeRect(6, 6, 116, cv.height - 12);
+    c.fillStyle = '#fff'; c.font = 'bold 88px "Noto Sans TC", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    [...words].forEach((t, i) => c.fillText(t, 64, 60 + i * 120));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.52 * n), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), side: THREE.DoubleSide }));
+    m.position.set(x, y, z); g.add(m);
+  }
+  function lanterns(g, x1, x2, y, z) {                   // 紅燈籠串，夜晚發亮
+    const n = Math.max(2, Math.round(Math.abs(x2 - x1) / 0.8));
+    B(g, x2 - x1, 0.02, 0.02, '#333333', (x1 + x2) / 2, y + 0.24, z);
+    for (let i = 0; i <= n; i++) {
+      const x = x1 + (x2 - x1) * i / n;
+      const m = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 10), S._mat('#e8332a', { emissive: '#ff3b1f', emissiveIntensity: 0 }));
+      m.scale.y = 0.85; m.position.set(x, y, z); g.add(m); S.glow.push(m.material);
+      C(g, 0.08, 0.08, 0.05, '#ffcf4a', x, y + 0.17, z, 8); C(g, 0.02, 0.02, 0.18, '#ffcf4a', x, y - 0.22, z, 6);
+    }
+  }
+  function scooter(p, x, y, z, color) {
+    const g = group(p, x, y, z);
+    B(g, 0.3, 0.24, 0.7, color, 0, 0.34, -0.05); B(g, 0.26, 0.08, 0.42, '#222222', 0, 0.5, -0.12);
+    B(g, 0.28, 0.5, 0.1, color, 0, 0.45, 0.34); B(g, 0.46, 0.05, 0.05, '#333333', 0, 0.76, 0.33);
+    [-0.34, 0.38].forEach((w) => { C(g, 0.17, 0.17, 0.12, '#1d1d1d', 0, 0.17, w, 14).rotation.z = Math.PI / 2; });
+  }
+  function palm(p, x, y, z, h) {                          // 檳榔樹
+    const g = group(p, x, y, z);
+    C(g, 0.07, 0.11, h, '#9b8a6a', 0, h / 2, 0, 7); C(g, 0.09, 0.09, 0.3, '#6fae4f', 0, h + 0.1, 0, 8);
+    for (let i = 0; i < 7; i++) {
+      const leaf = group(g, 0, h + 0.3, 0); leaf.rotation.y = i * Math.PI * 2 / 7; leaf.rotation.z = -0.35;
+      B(leaf, 1, 0.04, 0.2, '#3f9a4d', 0.5, 0, 0);
+    }
+  }
+  function temple(p, x, y, z, s) {                        // 廟宇：紅柱、雙層翹脊屋頂
+    const g = group(p, x, y, z); g.scale.setScalar(s);
+    B(g, 2.6, 0.2, 1.8, '#b9b2a6', 0, 0.1, 0); B(g, 2, 0.9, 1.1, '#c63b2b', 0, 0.65, -0.1);
+    B(g, 0.5, 0.65, 0.04, '#5a1f14', 0, 0.52, 0.47); B(g, 0.8, 0.2, 0.05, '#ffcf4a', 0, 1, 0.48);
+    [-1.05, -0.45, 0.45, 1.05].forEach((i) => C(g, 0.08, 0.08, 0.95, '#d9372b', i, 0.68, 0.68, 12));
+    [[1.2, 2.7, 1.8], [1.75, 1.9, 1.25]].forEach(([h, w, d]) => {
+      B(g, w, 0.18, d, '#e8871e', 0, h, 0); B(g, w * 0.8, 0.2, d * 0.55, '#f2a128', 0, h + 0.18, 0);
+      B(g, w * 0.7, 0.1, 0.12, '#2f8f6b', 0, h + 0.33, 0);
+      [-1, 1].forEach((i) => { B(g, 0.55, 0.1, 0.14, '#2f8f6b', i * w * 0.43, h + 0.4, 0).rotation.z = i * 0.55; });
+    });
+    lanterns(g, -0.9, 0.9, 0.86, 0.85);
+    C(g, 0.22, 0.16, 0.3, '#8a6a2a', 0, 0.35, 1.15, 12);   // 香爐
+  }
+  function tower(p, x, y, z) {                            // 台北 101 意象
+    const g = group(p, x, y, z);
+    C(g, 0.65, 0.95, 1.2, '#5f8f92', 0, 0.6, 0, 4).rotation.y = Math.PI / 4;
+    for (let i = 0; i < 8; i++) {
+      C(g, 0.68, 0.5, 0.5, '#6fb3ad', 0, 1.45 + i * 0.52, 0, 4).rotation.y = Math.PI / 4;
+      B(g, 1, 0.05, 1, '#d9efe9', 0, 1.71 + i * 0.52, 0);
+    }
+    C(g, 0.2, 0.3, 0.5, '#5f8f92', 0, 5.85, 0, 8); C(g, 0.02, 0.06, 1.2, '#dddddd', 0, 6.6, 0, 6);
+  }
+  function stall(p, x, y, z, color, name) {               // 夜市攤車
+    const g = group(p, x, y, z);
+    B(g, 1.2, 0.6, 0.6, '#c9ced6', 0, 0.4, 0); B(g, 1.4, 0.12, 0.85, color, 0, 1.45, 0);
+    [-0.6, 0.6].forEach((i) => { C(g, 0.025, 0.025, 0.75, '#666666', i, 1.05, -0.25, 6); C(g, 0.14, 0.14, 0.08, '#222222', i * 0.8, 0.14, 0.32, 10).rotation.x = Math.PI / 2; });
+    sign(g, name, color, 0.95, 1.05, 0.2);
+  }
+  const tank = (g, x, y, z) => { C(g, 0.34, 0.34, 0.65, '#d7dde3', x, y + 0.5, z, 16); C(g, 0.1, 0.36, 0.16, '#c2c9d1', x, y + 0.9, z, 16); B(g, 0.6, 0.18, 0.6, '#555b63', x, y + 0.09, z); };
+
+  function island(st) {
+    const g = st.scene, at = (id) => { const t = townById(id), w = S.world(t.x, t.y); return { x: w.x * ISLE, z: w.z * ISLE }; };
+    const solid = (x, z, w, d) => st.blocks.push([x, z, w, d]);
+    TOWNS.forEach((t, i) => {
+      const p = at(t.id);
+      [[-2.6, -1.2], [2.7, -0.8], [2.3, 1.7]].forEach(([dx, dz], k) => palm(g, p.x + dx, 0.35, p.z + dz, 1.5 + ((i + k) % 3) * 0.3));
+      scooter(g, p.x - 2.3, 0.38, p.z + 0.2, '#3d85c6'); scooter(g, p.x - 2.3 + 0.45, 0.38, p.z + 0.2, '#e5534b');
+    });
+    let p = at('homeTown'); temple(g, p.x, 0.35, p.z - 2.3, 0.75); solid(p.x, p.z - 2.3, 2, 1.4);
+    p = at('stockMarket'); tower(g, p.x + 0.4, 0.35, p.z - 2.2); solid(p.x + 0.4, p.z - 2.2, 1.4, 1.4);
+    p = at('mall'); stall(g, p.x - 1.2, 0.35, p.z - 2.3, '#d9372b', '雞排'); stall(g, p.x + 0.8, 0.35, p.z - 2.3, '#2f8f6b', '奶茶');
+    solid(p.x - 0.2, p.z - 2.3, 3.4, 0.9);
+    p = at('lifeTown'); lanterns(g, p.x - 2, p.x + 2, 2.3, p.z - 1.6);
+    p = at('financeTown'); lanterns(g, p.x - 2, p.x + 2, 2.4, p.z - 1.6);
+  }
+
+  function street(st, id) {
+    const g = st.scene;
+    const shops = { homeTown: ['早餐店', '洗衣店', '自助餐'], financeTown: ['鐘錶行', '代書', '茶葉行'], lifeTown: ['牛肉麵', '影印店', '機車行'] }[id];
+    for (let i = 0; i < 7; i++) {                          // 後排透天厝、鐵皮加蓋、水塔
+      const x = -14 + i * 4, h = 3.4 + (i % 3) * 0.7, col = ['#e9d8c4', '#cfd8d3', '#e4c1b0', '#d9d4e4'][i % 4];
+      B(g, 3.6, h, 2, col, x, h / 2, -9);
+      for (let f = 1.3; f < h - 0.4; f += 1.1) [-0.9, 0.9].forEach((dx) => { S._win(g, 1, 0.6, 0.06, x + dx, f, -7.97); B(g, 1.15, 0.06, 0.14, '#8d949c', x + dx, f - 0.34, -7.95); });
+      B(g, 3.8, 0.14, 2.3, ['#b5473a', '#3f7f66', '#4a6f96'][i % 3], x, h + 0.55, -9).rotation.x = 0.12;
+      [-1.6, 1.6].forEach((dx) => B(g, 0.08, 0.55, 0.08, '#666666', x + dx, h + 0.27, -8.2));
+      tank(g, x + 1.1, h + 0.6, -9.4);
+      sign(g, shops[i % 3], ['#c0392b', '#1f7a5a', '#2b5a9e'][i % 3], x + 1.75, 2, -7.7);
+    }
+    [-8.6, -8, -7.4, 4.2, 4.8, 5.4].forEach((x, i) => scooter(g, x, 0.12, 2.1, ['#e5534b', '#3d85c6', '#f2f2f2'][i % 3]));
+    lanterns(g, -10, 7, 4.4, -3);
+    stall(g, -9.5, 0.06, 6.8, '#d9372b', '蚵仔煎'); stall(g, 5.5, 0.06, 6.8, '#e8871e', '豆花');
+    palm(g, -12, 0, 0.5, 2.6); palm(g, 9, 0, 0.5, 2.3);
+  }
+
+  function room(st) {
+    const g = st.scene;
+    C(g, 0.26, 0.24, 0.34, '#d9372b', 1.9, 1.17, -2.35, 18); C(g, 0.1, 0.27, 0.1, '#c9ced6', 1.9, 1.39, -2.35, 18);  // 大同電鍋
+    C(g, 0.3, 0.22, 0.08, '#d9372b', 1.6, 0.58, -1.2, 16);                                                        // 紅色塑膠椅
+    [-0.18, 0.18].forEach((x) => [-0.18, 0.18].forEach((z) => B(g, 0.06, 0.48, 0.06, '#c22f25', 1.6 + x, 0.3, -1.2 + z)));
+    st.blocks.push([1.6, -1.2, 0.5, 0.5]);
+    const back = group(g, 0, 0, 0);
+    sign(back, '招財進寶', '#c0271d', -1.5, 1.7, -2.96);
+    const anim = st.anim;
+    st.anim = (t) => { anim(t); back.visible = Math.cos(THREE.MathUtils.degToRad(WORLD3D.AZIMUTH)) > -0.1; };
+  }
+
+  const build0 = S._build;
+  S._build = function (id) {
+    const st = build0.call(this, id);
+    st.blocks = st.blocks || [];
+    if (id === 'island') island(st); else if (id === 'room') room(st); else street(st, id);
+    st.scene.updateMatrixWorld(true);
+    return st;
   };
 })();
