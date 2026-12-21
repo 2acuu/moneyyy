@@ -706,8 +706,6 @@ const ISLE = Math.SQRT2;   // 邊長 ×√2 ＝ 面積 2 倍
     C(g, 0.3, 0.22, 0.08, '#d9372b', 1.6, 0.58, -1.2, 16);                                                        // 紅色塑膠椅
     [-0.18, 0.18].forEach((x) => [-0.18, 0.18].forEach((z) => B(g, 0.06, 0.48, 0.06, '#c22f25', 1.6 + x, 0.3, -1.2 + z)));
     st.blocks.push([1.6, -1.2, 0.5, 0.5]);
-    const anim = st.anim;
-    st.anim = (t) => { anim(t); back.visible = Math.cos(THREE.MathUtils.degToRad(WORLD3D.AZIMUTH)) > -0.1; };
   }
 
   const build0 = S._build;
