@@ -3,13 +3,13 @@
 
 /* ---------- 1. 背景音樂（Web Audio 合成，不需音檔） ---------- */
 const Music = {
-  on: true, ctx: null, step: 0,
+  on: true, vol: 1, ctx: null, step: 0,
   notes: [262, 330, 392, 440, 392, 330, 294, 330, 349, 440, 523, 440, 392, 330, 294, 0],
   tone(freq, type, vol, len) {
     const c = this.ctx, o = c.createOscillator(), g = c.createGain(), t = c.currentTime;
     o.type = type; o.frequency.value = freq;
     g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(vol, t + 0.03);
+    g.gain.linearRampToValueAtTime(Math.max(0.0001, vol * this.vol), t + 0.03);
     g.gain.exponentialRampToValueAtTime(0.001, t + len);
     o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + len);
   },
@@ -32,17 +32,6 @@ const Music = {
   }
 };
 ['pointerdown', 'keydown'].forEach((e) => addEventListener(e, () => Music.start(), true));
-
-const menu0 = MapScenes.island.openMenu;
-MapScenes.island.openMenu = function () {     // 在選單最前面加音樂開關
-  const dialog0 = UI.dialog;
-  UI.dialog = function (o) {
-    UI.dialog = dialog0;
-    o.buttons.unshift({ label: Music.on ? '關音樂' : '開音樂', onClick: () => Music.toggle() });
-    return dialog0.call(this, o);
-  };
-  menu0.call(this);
-};
 
 /* ---------- 2. AP 用完自動到下一天 ---------- */
 let apWait = 0;
@@ -169,7 +158,7 @@ SceneManager.update = function () {
         else if (!this.done) { this.done = true; arrive(this.to); }
         return;
       }
-      const go = on('ArrowUp', 'KeyW') ? 5 : on('ArrowDown', 'KeyS') ? -2.5 : (pad && turn ? 2 : 0);
+      const go = on('ArrowUp', 'KeyW') ? { bike: 3.5, scooter: 6, car: 8 }[this.mode] : on('ArrowDown', 'KeyS') ? -2.5 : (pad && turn ? 2 : 0);
       m.rotation.y += turn * step * 2;
       const nx = m.position.x + Math.sin(m.rotation.y) * go * step, nz = m.position.z + Math.cos(m.rotation.y) * go * step;
       if (go && onRoad(nx, nz)) m.position.set(nx, 0, nz);
@@ -177,14 +166,14 @@ SceneManager.update = function () {
       this.enterBtn.visible = !!this.near;
       if (this.near) this.enterBtn.label = '進入' + townById(this.near).name + '（Enter）';
     },
-    keyPressed(k, code) { if (code === ENTER && this.mode === 'scooter' && this.near) arrive(this.near); },
+    keyPressed(k, code) { if (code === ENTER && this.mode !== 'bus' && this.near) arrive(this.near); },
     draw() {
       const st = Stage3D.cur, cam = this.cam, p = this.me.position, a = this.me.rotation.y + this.look;
       const W = CONFIG.CANVAS_W, H = CONFIG.CANVAS_H;
       clear();
       DayNight.step(); Stage3D._light(st, DayNight.sample(DayNight.cur));
       if (st.anim) st.anim(frameCount);
-      const eye = this.mode === 'bus' ? 1.65 : 1.35;
+      const eye = { bus: 1.65, bike: 1.5, scooter: 1.35, car: 1.15 }[this.mode];
       cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix();
       cam.position.set(p.x, eye, p.z);
       cam.lookAt(p.x + Math.sin(a) * 4, eye - 0.5, p.z + Math.cos(a) * 4);
@@ -199,6 +188,15 @@ SceneManager.update = function () {
         fill('#2e9e5b'); rect(0, CONFIG.HUD_H, W, 26); rect(0, H - 100, W, 100);
         fill('#26313d'); rect(0, 0 + CONFIG.HUD_H, 22, H); rect(W - 22, CONFIG.HUD_H, 22, H); rect(W * 0.28, CONFIG.HUD_H, 12, H - 156);
         fill('#f2b134'); rect(W * 0.72, CONFIG.HUD_H, 10, H - 156);
+      } else if (this.mode === 'car') {         // A 柱、儀表板、方向盤
+        fill('#1f2630'); quad(0, CONFIG.HUD_H, 40, CONFIG.HUD_H, 150, H - 130, 0, H - 100); quad(W, CONFIG.HUD_H, W - 40, CONFIG.HUD_H, W - 150, H - 130, W, H - 100);
+        rect(0, H - 130, W, 130, 30, 30, 0, 0);
+        noFill(); stroke('#0d1116'); strokeWeight(22); circle(W * 0.35, H, 250);
+        push(); translate(W * 0.35, H); rotate((keys.has('ArrowLeft') ? -0.5 : 0) + (keys.has('ArrowRight') ? 0.5 : 0)); line(-120, 0, 120, 0); line(0, 0, 0, -120); pop();
+      } else if (this.mode === 'bike') {        // 細龍頭與車鈴
+        stroke('#2f80ed'); strokeWeight(12); line(W * 0.3, H - 90, W * 0.7, H - 90); line(W / 2, H - 90, W / 2, H);
+        stroke('#20252c'); strokeWeight(18); line(W * 0.27, H - 90, W * 0.33, H - 90); line(W * 0.67, H - 90, W * 0.73, H - 90);
+        noStroke(); fill('#d9dee6'); circle(W * 0.37, H - 108, 30);
       } else {                                  // 龍頭、後照鏡與儀表
         stroke('#20252c'); strokeWeight(20); line(W * 0.22, H - 70, W * 0.78, H - 70); line(W / 2, H - 70, W / 2, H);
         strokeWeight(5); line(W * 0.3, H - 70, W * 0.24, H - 170); line(W * 0.7, H - 70, W * 0.76, H - 170);
@@ -206,7 +204,7 @@ SceneManager.update = function () {
         noStroke(); fill('#d9372b'); rect(W / 2 - 80, H - 100, 160, 100, 40, 40, 0, 0);
       }
       noStroke(); fill(255); textAlign(CENTER, CENTER); textSize(16);
-      text(this.mode === 'bus' ? '開往' + townById(this.to).name + '，左右鍵看風景' : '方向鍵或 WASD 騎車，靠近建築可進入', W / 2, H - 30);
+      text(this.mode === 'bus' ? '開往' + townById(this.to).name + '，左右鍵看風景' : '方向鍵或 WASD 移動，靠近建築可進入', W / 2, H - 30);
       pop();
       Object.assign(this.exitBtn, { x: 30, y: CONFIG.HUD_H + 40 });
       Object.assign(this.enterBtn, { x: W / 2 - 110, y: CONFIG.HUD_H + 40 });
@@ -220,12 +218,17 @@ SceneManager.update = function () {
 
   /* 地圖上的兩個乘車按鈕 */
   const here = () => player.progress.townId || 'homeTown';
-  function rideScooter() {
-    if (!(player.inventory.scooter > 0)) return UI.toast('你還沒有機車，請先到百貨鎮購買', { type: 'warn' });
-    if (player.monthlyFixed.commuteMode !== 'scooter' && !Finance.pay(30, 'commute', { kind: 'need', methods: ['cash'] }).ok) {
-      return UI.toast('現金不足，付不出油錢 $30', { type: 'warn' });
-    }
-    changeScene('drive', { mode: 'scooter', from: here() });
+  const RIDE = { bike: ['腳踏車', 'bike_basic', 0], scooter: ['機車', 'scooter', 30], car: ['汽車', 'car', 60] };
+  function ride(mode) {
+    const [name, item, fuel] = RIDE[mode], m = COMMUTE_MODES[mode];
+    const warn = (t) => UI.toast(t, { type: 'warn' });
+    if (!(player.inventory[item] > 0)) return warn('你還沒有' + name + '，請先到百貨鎮購買');
+    if (player.ap < m.travelAp) return warn('AP 不夠，需要 ' + m.travelAp + ' AP');
+    if (fuel && player.monthlyFixed.commuteMode !== mode && !Finance.pay(fuel, 'commute', { kind: 'need', methods: ['cash'] }).ok) return warn('現金不足，付不出油錢 $' + fuel);
+    if (m.travelAp) Player.spendAp(m.travelAp);
+    if (m.travelEnergy) Player.add('energy', -m.travelEnergy);
+    if (m.moodPerTrip && player.weekly.bikeMoodGain < 3) { player.weekly.bikeMoodGain++; Player.add('mood', m.moodPerTrip); }
+    changeScene('drive', { mode, from: here() });
   }
   function takeBus() {
     const av = Stage3D.cur.av.position;
@@ -249,8 +252,8 @@ SceneManager.update = function () {
   I.onEnter = function () {
     enter0.call(this);
     if (!this._3d) return;
-    this.rides = [UI.button({ x: 16, w: 130, h: 40, label: '🛵 騎機車', onClick: rideScooter }),
-      UI.button({ x: 156, w: 130, h: 40, label: '🚌 搭公車', onClick: takeBus })];
+    this.rides = [['🚲 腳踏車', () => ride('bike')], ['🛵 機車', () => ride('scooter')], ['🚗 汽車', () => ride('car')], ['🚌 公車', takeBus]]
+      .map(([label, onClick], i) => UI.button({ x: 16 + i * 118, w: 112, h: 40, label, onClick }));
     this.ui.push(...this.rides);
   };
   I.draw = function () {

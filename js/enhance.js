@@ -1,6 +1,6 @@
 'use strict';
 /* enhance.js：高畫質、全螢幕、拖曳視角、角色行走。必須放在 main.js 之後。 */
-const ISLE = Math.SQRT2;   // 邊長 ×√2 ＝ 面積 2 倍
+const ISLE = 2;            // 島嶼邊長放大倍率
 (function () {
   const game = document.getElementById('game');
   const rect = () => game.getBoundingClientRect();
@@ -620,7 +620,7 @@ const ISLE = Math.SQRT2;   // 邊長 ×√2 ＝ 面積 2 倍
     const c = cv.getContext('2d');
     c.fillStyle = bg; c.fillRect(0, 0, 128, cv.height);
     c.strokeStyle = '#fff'; c.lineWidth = 6; c.strokeRect(6, 6, 116, cv.height - 12);
-    c.fillStyle = '#fff'; c.font = 'bold 88px "Noto Sans TC", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillStyle = '#fff'; c.font = 'bold 88px "Chiron GoRound TC", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
     [...words].forEach((t, i) => c.fillText(t, 64, 60 + i * 120));
     const m = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.52 * n), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), side: THREE.DoubleSide }));
     m.position.set(x, y, z); g.add(m);

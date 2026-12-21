@@ -339,8 +339,8 @@ const Stage3D = {
       strip(pos[a], pos[b], 5.2, 0.02, -0.1, shallowM);
       strip(pos[a], pos[b], 3.8, 0.5, 0.0, sandM);
       strip(pos[a], pos[b], 3.0, 0.7, 0.0, grassM);
-      strip(pos[a], pos[b], 0.6, 0.06, 0.37, roadM);
-      strip(pos[a], pos[b], 0.09, 0.07, 0.372, dashM);
+      strip(pos[a], pos[b], 1.4, 0.06, 0.37, roadM);
+      strip(pos[a], pos[b], 0.14, 0.07, 0.372, dashM);
     }
     for (const t of TOWNS) {
       const p = pos[t.id];
