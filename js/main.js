@@ -209,8 +209,8 @@ function setup() {
   textFont(CONFIG.FONT);
   // 主動請求字型，載入完成後畫面會自動用新字型重畫
   if (document.fonts && document.fonts.load) {
-    document.fonts.load('16px "Noto Sans TC"').catch(() => {});
-    document.fonts.load('700 16px "Noto Sans TC"').catch(() => {});
+    document.fonts.load('16px "Chiron GoRound TC"').catch(() => {});
+    document.fonts.load('700 16px "Chiron GoRound TC"').catch(() => {});
   }
 
   SceneManager.registerAll(MapScenes);

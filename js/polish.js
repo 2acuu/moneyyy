@@ -1,6 +1,5 @@
 'use strict';
-/* polish.js：字型、大標題、島嶼視野、音效、選單與音量。放在 features.js 之後。 */
-CONFIG.FONT = '"Chiron GoRound TC",' + CONFIG.FONT;
+/* polish.js：大標題、島嶼視野、音效、選單與音量。放在 features.js 之後。 */
 document.fonts.load('700 32px "Chiron GoRound TC"', '理財島嶼').catch(() => {});
 if (typeof STAGE_CFG !== 'undefined') Object.assign(STAGE_CFG.island, { view: 24, max: 80, shadow: 30, fog: [80, 190] });
 

@@ -11,8 +11,8 @@ const CONFIG = {
   HUD_H: 56,
   DEV_TOOLS: true,                         // 驗收用測試按鈕；正式版改成 false
 
-  // 繁體中文字型：優先 Noto Sans TC，其次各系統內建繁中字型；最後放 emoji 字型
-  FONT: '"Noto Sans TC","PingFang TC","Microsoft JhengHei","Heiti TC","Noto Sans CJK TC","Segoe UI Emoji","Apple Color Emoji",sans-serif',
+  // 全遊戲字型：Chiron GoRound TC；最後放 emoji 字型
+  FONT: '"Chiron GoRound TC","Segoe UI Emoji","Apple Color Emoji",sans-serif',
 
   SEMESTER_WEEKS: 16,
   WEEKS_PER_MONTH: 4,
