@@ -357,7 +357,7 @@ const ISLE = Math.SQRT2;   // 邊長 ×√2 ＝ 面積 2 倍
     const W = CONFIG.CANVAS_W, H = CONFIG.CANVAS_H;
     push();
     textAlign(CENTER, CENTER); textStyle(BOLD); stroke(8, 30, 55, 190); strokeJoin(ROUND); fill(255);
-    stroke('#006c76'); fill('#ffd36a'); strokeWeight(16); textSize(336); text('島嶼理財', W / 2, H * 0.2);
+    stroke('#006c76'); fill('#ffd36a'); strokeWeight(16); textSize(636); text('理財島嶼', W / 2, H * 0.2);
     stroke(8, 30, 55, 200); fill(255);
     strokeWeight(5); textSize(21); text('用一個學期，學會分配生活費、存錢、投資，還有識破詐騙', W / 2, H * 0.2 + 94);
     pop();
@@ -507,7 +507,7 @@ const ISLE = Math.SQRT2;   // 邊長 ×√2 ＝ 面積 2 倍
       '\n寵物：' + player.pets.length + ' 隻\n目前：遊玩第 ' + playedDays() + ' 天';
   }
   MapScenes.island.openMenu = () => UI.dialog({
-    title: '選單', icon: '☰', body: '想了解什麼？',
+    title: '選單', icon: '☰',
     buttons: [
       { label: '小鎮介紹', primary: true, onClick: () => pages('小鎮介紹', TOWN_HELP, 0) },
       { label: '遊戲說明', primary: true, onClick: () => pages('設定與機制', RULE_HELP.concat(mySettings()), 0) },
@@ -625,16 +625,6 @@ const ISLE = Math.SQRT2;   // 邊長 ×√2 ＝ 面積 2 倍
     const m = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.52 * n), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), side: THREE.DoubleSide }));
     m.position.set(x, y, z); g.add(m);
   }
-  function lanterns(g, x1, x2, y, z) {                   // 紅燈籠串，夜晚發亮
-    const n = Math.max(2, Math.round(Math.abs(x2 - x1) / 0.8));
-    B(g, x2 - x1, 0.02, 0.02, '#333333', (x1 + x2) / 2, y + 0.24, z);
-    for (let i = 0; i <= n; i++) {
-      const x = x1 + (x2 - x1) * i / n;
-      const m = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 10), S._mat('#e8332a', { emissive: '#ff3b1f', emissiveIntensity: 0 }));
-      m.scale.y = 0.85; m.position.set(x, y, z); g.add(m); S.glow.push(m.material);
-      C(g, 0.08, 0.08, 0.05, '#ffcf4a', x, y + 0.17, z, 8); C(g, 0.02, 0.02, 0.18, '#ffcf4a', x, y - 0.22, z, 6);
-    }
-  }
   function scooter(p, x, y, z, color) {
     const g = group(p, x, y, z);
     B(g, 0.3, 0.24, 0.7, color, 0, 0.34, -0.05); B(g, 0.26, 0.08, 0.42, '#222222', 0, 0.5, -0.12);
@@ -659,7 +649,7 @@ const ISLE = Math.SQRT2;   // 邊長 ×√2 ＝ 面積 2 倍
       B(g, w * 0.7, 0.1, 0.12, '#2f8f6b', 0, h + 0.33, 0);
       [-1, 1].forEach((i) => { B(g, 0.55, 0.1, 0.14, '#2f8f6b', i * w * 0.43, h + 0.4, 0).rotation.z = i * 0.55; });
     });
-    lanterns(g, -0.9, 0.9, 0.86, 0.85);
+
     C(g, 0.22, 0.16, 0.3, '#8a6a2a', 0, 0.35, 1.15, 12);   // 香爐
   }
   function tower(p, x, y, z) {                            // 台北 101 意象
@@ -691,8 +681,6 @@ const ISLE = Math.SQRT2;   // 邊長 ×√2 ＝ 面積 2 倍
     p = at('stockMarket'); tower(g, p.x + 0.4, 0.35, p.z - 2.2); solid(p.x + 0.4, p.z - 2.2, 1.4, 1.4);
     p = at('mall'); stall(g, p.x - 1.2, 0.35, p.z - 2.3, '#d9372b', '雞排'); stall(g, p.x + 0.8, 0.35, p.z - 2.3, '#2f8f6b', '奶茶');
     solid(p.x - 0.2, p.z - 2.3, 3.4, 0.9);
-    p = at('lifeTown'); lanterns(g, p.x - 2, p.x + 2, 2.3, p.z - 1.6);
-    p = at('financeTown'); lanterns(g, p.x - 2, p.x + 2, 2.4, p.z - 1.6);
   }
 
   function street(st, id) {
@@ -708,7 +696,6 @@ const ISLE = Math.SQRT2;   // 邊長 ×√2 ＝ 面積 2 倍
       sign(g, shops[i % 3], ['#c0392b', '#1f7a5a', '#2b5a9e'][i % 3], x + 1.75, 2, -7.7);
     }
     [-8.6, -8, -7.4, 4.2, 4.8, 5.4].forEach((x, i) => scooter(g, x, 0.12, 2.1, ['#e5534b', '#3d85c6', '#f2f2f2'][i % 3]));
-    lanterns(g, -10, 7, 4.4, -3);
     stall(g, -9.5, 0.06, 6.8, '#d9372b', '蚵仔煎'); stall(g, 5.5, 0.06, 6.8, '#e8871e', '豆花');
     palm(g, -12, 0, 0.5, 2.6); palm(g, 9, 0, 0.5, 2.3);
   }
