@@ -24,10 +24,7 @@ const WORLD3D = {
   ELEVATION: 48,             // 仰角（度）：越大越接近俯視
   ZOOM_SPEED: 0.0012,        // 滾輪靈敏度
   ZOOM_EASE: 0.14,           // 縮放緩動（0–1）
-  DAY_EASE: 0.035,           // 光影變化的緩動（越大變得越快）
-  CAMERA_EASE: 0.16,         // 拖曳視角的緩動
-  PLAYER_SPEED: 2.8,         // 角色移動速度（世界單位／秒）
-  DRAG_THRESHOLD: 6          // 低於此位移視為點擊
+  DAY_EASE: 0.035            // 光影變化的緩動（越大變得越快）
 };
 
 // 各場景：攝影機看向的點、預設／最小／最大 viewSize、陰影範圍、霧的遠近
@@ -119,7 +116,7 @@ const Stage3D = {
       host.insertBefore(wrap, host.firstChild);
       this.wrap = wrap;
       const W = CONFIG.CANVAS_W, H = CONFIG.CANVAS_H;
-      const r = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+      const r = new THREE.WebGLRenderer({ antialias: true });
       r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       r.setSize(W, H, false);                       // 內部解析度固定 960x600，外觀由 CSS 縮放
       r.shadowMap.enabled = true;
@@ -154,12 +151,6 @@ const Stage3D = {
   },
   hide() { if (this.wrap) this.wrap.style.display = 'none'; },
 
-  resize() {
-    if (!this.renderer) return;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    this.renderer.setSize(CONFIG.CANVAS_W, CONFIG.CANVAS_H, false);
-  },
-
   /* ---------- 縮放 ---------- */
   zoomBy(delta) {
     const st = this.cur; if (!st) return;
@@ -175,7 +166,7 @@ const Stage3D = {
     const cam = this.camera;
     // viewSize ＝ 目標點那個距離上，畫面垂直方向看得到的世界高度 → 距離 = (viewSize / 2) / tan(fov / 2)
     const dist = (st.viewNow / 2) / Math.tan(THREE.MathUtils.degToRad(WORLD3D.FOV / 2));
-    const az = THREE.MathUtils.degToRad(st.azimuthNow), el = THREE.MathUtils.degToRad(st.elevationNow);
+    const az = THREE.MathUtils.degToRad(WORLD3D.AZIMUTH), el = THREE.MathUtils.degToRad(WORLD3D.ELEVATION);
     cam.position.set(
       st.target.x + dist * Math.cos(el) * Math.sin(az),
       st.target.y + dist * Math.sin(el),
@@ -194,65 +185,6 @@ const Stage3D = {
     return hits.length ? hits[0].object.userData.key : null;
   },
 
-  /** 地面座標（用於滑鼠／觸控點選移動） */
-  pickGround(mx, my) {
-    const st = this.cur; if (!st || !st.groundMeshes.length) return null;
-    this.ndc.set(mx / CONFIG.CANVAS_W * 2 - 1, -(my / CONFIG.CANVAS_H) * 2 + 1);
-    this.raycaster.setFromCamera(this.ndc, this.camera);
-    const hits = this.raycaster.intersectObjects(st.groundMeshes, false);
-    return hits.length ? hits[0].point : null;
-  },
-
-  startDrag(x, y) {
-    const st = this.cur; if (!st) return;
-    st.drag = { x, y, totalX: 0, totalY: 0, moved: false };
-  },
-
-  dragBy(dx, dy) {
-    const st = this.cur; if (!st || !st.drag) return;
-    st.drag.totalX += dx; st.drag.totalY += dy;
-    st.drag.moved = st.drag.moved || Math.hypot(st.drag.totalX, st.drag.totalY) > WORLD3D.DRAG_THRESHOLD;
-    st.azimuthGoal -= dx * 0.008;
-    st.elevationGoal = Math.max(25, Math.min(76, st.elevationGoal - dy * 0.008));
-  },
-
-  endDrag() {
-    const st = this.cur; if (!st) return false;
-    const moved = !!(st.drag && st.drag.moved);
-    st.drag = null;
-    return moved;
-  },
-
-  setDestinationFromScreen(mx, my) {
-    const st = this.cur, p = this.pickGround(mx, my); if (!st || !p) return false;
-    const limitX = st.id === 'island' ? 12 : 13;
-    const limitZ = st.id === 'island' ? 12 : 8;
-    st.player.target.set(
-      Math.max(-limitX, Math.min(limitX, p.x)),
-      st.player.baseY,
-      Math.max(-limitZ, Math.min(limitZ, p.z)));
-    st.player.keyboardDir.set(0, 0, 0);
-    return true;
-  },
-
-  updateKeyboard() {
-    const st = this.cur; if (!st || !st.player || typeof keyIsDown !== 'function') return;
-    const left = keyIsDown(37), right = keyIsDown(39), up = keyIsDown(38), down = keyIsDown(40);
-    if (!left && !right && !up && !down) {
-      st.player.keyboardDir.set(0, 0, 0);
-      return;
-    }
-    const az = THREE.MathUtils.degToRad(st.azimuthGoal);
-    const horizontal = (right ? 1 : 0) - (left ? 1 : 0);
-    const vertical = (up ? 1 : 0) - (down ? 1 : 0);
-    const dir = st.player.keyboardDir;
-    dir.set(
-      horizontal * Math.cos(az) - vertical * Math.sin(az),
-      0,
-      -horizontal * Math.sin(az) - vertical * Math.cos(az));
-    if (dir.lengthSq()) dir.normalize();
-  },
-
   /** 某個物件上的錨點（'plate' 名牌、'icon' 浮空圖示）投影到畫布座標 */
   screenOf(key, anchor) {
     const it = this.cur.items[key];
@@ -267,9 +199,6 @@ const Stage3D = {
     const P = DayNight.sample(DayNight.cur);
     st.viewNow += (st.viewGoal - st.viewNow) * WORLD3D.ZOOM_EASE;
     if (Math.abs(st.viewGoal - st.viewNow) < 0.001) st.viewNow = st.viewGoal;
-    st.azimuthNow += (st.azimuthGoal - st.azimuthNow) * WORLD3D.CAMERA_EASE;
-    st.elevationNow += (st.elevationGoal - st.elevationNow) * WORLD3D.CAMERA_EASE;
-    this._updatePlayer(st);
     this._applyCamera(st);
     this._light(st, P);
     if (st.anim) st.anim(frameCount);
@@ -281,40 +210,6 @@ const Stage3D = {
       o.ring.material.opacity = hov ? 0.5 + 0.3 * Math.sin(t * 0.15) : 0;
     }
     this.renderer.render(st.scene, this.camera);
-  },
-
-  _updatePlayer(st) {
-    const p = st.player; if (!p) return;
-    const pos = p.pos, dir = p.dir;
-    let distance = 0;
-    if (p.keyboardDir.lengthSq() > 0) {
-      dir.copy(p.keyboardDir);
-    } else {
-      dir.subVectors(p.target, pos);
-      distance = dir.length();
-      if (distance < 0.05) dir.set(0, 0, 0);
-      else dir.normalize();
-    }
-    if (dir.lengthSq() > 0) {
-      const step = p.keyboardDir.lengthSq() > 0
-        ? WORLD3D.PLAYER_SPEED / CONFIG.FPS
-        : Math.min(WORLD3D.PLAYER_SPEED / CONFIG.FPS, distance);
-      pos.addScaledVector(dir, step);
-      p.group.position.x = pos.x; p.group.position.z = pos.z;
-      p.group.rotation.y = Math.atan2(dir.x, dir.z);
-      p.walk += 0.18;
-      p.leftLeg.rotation.x = Math.sin(p.walk) * 0.55;
-      p.rightLeg.rotation.x = -Math.sin(p.walk) * 0.55;
-      p.leftArm.rotation.x = -Math.sin(p.walk) * 0.45;
-      p.rightArm.rotation.x = Math.sin(p.walk) * 0.45;
-      p.group.position.y = p.baseY + Math.abs(Math.sin(p.walk * 2)) * 0.035;
-    } else {
-      p.leftLeg.rotation.x *= 0.8; p.rightLeg.rotation.x *= 0.8;
-      p.leftArm.rotation.x *= 0.8; p.rightArm.rotation.x *= 0.8;
-      p.group.position.y = p.baseY;
-    }
-    st.target.x += (pos.x - st.target.x) * 0.08;
-    st.target.z += (pos.z - st.target.z) * 0.08;
   },
 
   /** 套用日夜光影 */
@@ -383,10 +278,8 @@ const Stage3D = {
 
   _newStage(id) {
     const cfg = STAGE_CFG[id];
-    const st = { id, cfg, scene: new THREE.Scene(), items: {}, pickMeshes: [], groundMeshes: [], lamps: [], anim: null,
-      target: new THREE.Vector3(...cfg.target), viewNow: cfg.view, viewGoal: cfg.view,
-      azimuthNow: WORLD3D.AZIMUTH, azimuthGoal: WORLD3D.AZIMUTH,
-      elevationNow: WORLD3D.ELEVATION, elevationGoal: WORLD3D.ELEVATION, drag: null };
+    const st = { id, cfg, scene: new THREE.Scene(), items: {}, pickMeshes: [], lamps: [], anim: null,
+      target: new THREE.Vector3(...cfg.target), viewNow: cfg.view, viewGoal: cfg.view };
     st.scene.background = new THREE.Color('#9ad8ff');
     st.scene.fog = new THREE.Fog('#9ad8ff', cfg.fog[0], cfg.fog[1]);
     st.hemi = new THREE.HemisphereLight('#dff1ff', '#6f8f5a', 0.8);
@@ -412,7 +305,6 @@ const Stage3D = {
   _build(id) {
     const st = this._newStage(id);
     if (id === 'island') this._buildIsland(st); else this._buildStreet(st, id);
-    this._createPlayer(st);
     st.scene.updateMatrixWorld(true);
     return st;
   },
@@ -455,10 +347,6 @@ const Stage3D = {
       disc(p, 3.3, 0.02, -0.1, shallowM); disc(p, 3.0, 0.5, 0.0, sandM); disc(p, 2.4, 0.7, 0.0, grassM);
     }
     S.add(land);
-
-    const groundPick = new THREE.Mesh(new THREE.PlaneGeometry(26, 26), new THREE.MeshBasicMaterial({ visible: false }));
-    groundPick.rotation.x = -Math.PI / 2; groundPick.position.y = 0.37;
-    st.groundMeshes.push(groundPick); S.add(groundPick);
 
     // 樹（固定亂數）
     let seed = 12345;
@@ -567,7 +455,6 @@ const Stage3D = {
 
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(180, 180), this._mat(th.grass));
     ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; S.add(ground);
-    st.groundMeshes.push(ground);
     const walk = this._box(S, 44, 0.12, 1.3, th.walk, -1.6, 0.06, 2.3);
     const road = this._box(S, 44, 0.06, 2.6, th.road, -1.6, 0.03, 4.5);
     walk.receiveShadow = true; road.receiveShadow = true;
@@ -619,36 +506,6 @@ const Stage3D = {
       g.position.set(c[0], c[1], c[2]); S.add(g); clouds.push(g);
     });
     st.anim = () => clouds.forEach((c, i) => { c.position.x += 0.004 * (i + 1); if (c.position.x > 26) c.position.x = -26; });
-  },
-
-  _createPlayer(st) {
-    const app = (typeof player !== 'undefined' && player.appearance) || {};
-    const g = new THREE.Group();
-    const skin = this._mat(app.skin || '#f2c9a0');
-    const hair = this._mat(app.hair || '#3b2a20');
-    const top = this._mat(app.top || '#4a90d9');
-    const bottom = this._mat(app.bottom || '#555555');
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 20, 14), skin);
-    head.position.y = 1.55; head.castShadow = true; g.add(head);
-    const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.29, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), hair);
-    hairCap.position.y = 1.67; hairCap.castShadow = true; g.add(hairCap);
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.8, 16), top);
-    body.position.y = 1.02; body.castShadow = true; g.add(body);
-    const armGeo = new THREE.CylinderGeometry(0.075, 0.075, 0.48, 10);
-    const leftArm = new THREE.Mesh(armGeo, skin), rightArm = new THREE.Mesh(armGeo, skin);
-    leftArm.position.set(-0.36, 1.05, 0); rightArm.position.set(0.36, 1.05, 0);
-    leftArm.castShadow = rightArm.castShadow = true; g.add(leftArm, rightArm);
-    const legGeo = new THREE.CylinderGeometry(0.09, 0.09, 0.48, 6);
-    const leftLeg = new THREE.Mesh(legGeo, bottom), rightLeg = new THREE.Mesh(legGeo, bottom);
-    leftLeg.position.set(-0.15, 0.38, 0); rightLeg.position.set(0.15, 0.38, 0);
-    leftLeg.castShadow = rightLeg.castShadow = true; g.add(leftLeg, rightLeg);
-    const start = st.id === 'island' ? new THREE.Vector3(0, 0.37, 4.8) : new THREE.Vector3(-1.6, 0, 6);
-    g.position.copy(start); g.scale.setScalar(0.72); st.scene.add(g);
-    st.player = {
-      group: g, pos: start.clone(), target: start.clone(), dir: new THREE.Vector3(),
-      keyboardDir: new THREE.Vector3(), baseY: start.y, walk: 0,
-      leftArm, rightArm, leftLeg, rightLeg
-    };
   },
 
   _streetBuilding(b, x) {
@@ -744,28 +601,6 @@ const Island3D = Object.assign({}, IslandScene, {
     Stage3D.zoomBy(delta);
     return true;                       // 回傳 true：擋掉網頁本身的捲動
   },
-  update() {
-    IslandScene.update.call(this);
-    if (this._3d) Stage3D.updateKeyboard();
-  },
-  mousePressed(x, y) {
-    if (!this._3d) return IslandScene.mousePressed.call(this, x, y);
-    Stage3D.startDrag(x, y);
-    return true;
-  },
-  mouseDragged(x, y) {
-    if (!this._3d) return;
-    const st = Stage3D.cur;
-    if (!st || !st.drag) return;
-    Stage3D.dragBy(x - st.drag.x, y - st.drag.y);
-    st.drag.x = x; st.drag.y = y;
-  },
-  mouseReleased(x, y) {
-    if (!this._3d) return;
-    if (Stage3D.endDrag()) return;
-    if (IslandScene.mousePressed.call(this, x, y)) return;
-    Stage3D.setDestinationFromScreen(x, y);
-  },
   draw() {
     if (!this._3d) { IslandScene.draw.call(this); return; }
     clear();                           // 讓底下的 3D 畫面透出來
@@ -800,28 +635,6 @@ function makeStreet3D(orig, id, list, title) {
       if (!this._3d) return false;
       Stage3D.zoomBy(delta);
       return true;
-    },
-    update() {
-      orig.update.apply(this, arguments);
-      if (this._3d) Stage3D.updateKeyboard();
-    },
-    mousePressed(x, y) {
-      if (!this._3d) return orig.mousePressed.apply(this, arguments);
-      Stage3D.startDrag(x, y);
-      return true;
-    },
-    mouseDragged(x, y) {
-      if (!this._3d) return;
-      const st = Stage3D.cur;
-      if (!st || !st.drag) return;
-      Stage3D.dragBy(x - st.drag.x, y - st.drag.y);
-      st.drag.x = x; st.drag.y = y;
-    },
-    mouseReleased(x, y) {
-      if (!this._3d) return;
-      if (Stage3D.endDrag()) return;
-      if (orig.mousePressed.apply(this, [x, y])) return;
-      Stage3D.setDestinationFromScreen(x, y);
     },
     draw() {
       if (!this._3d) { orig.draw.call(this); return; }
