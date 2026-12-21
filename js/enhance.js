@@ -112,6 +112,8 @@ const ISLE = Math.SQRT2;   // 邊長 ×√2 ＝ 面積 2 倍
     return { x: P(LISTS[id].find((b) => b.id === key)).x, z: 1.7 };
   }
   function walkable(id, x, z) {
+    if (id === 'room') return Math.abs(x) < 3.6 && z > -2.6 && z < 2.7 &&
+      !Stage3D.cur.blocks.some(([bx, bz, w, d]) => Math.abs(x - bx) < w / 2 + 0.25 && Math.abs(z - bz) < d / 2 + 0.25);
     if (id !== 'island') {
       return x > -13 && x < 10 && z > -5 && z < 6.5 &&
         !LISTS[id].some((b) => Math.abs(x - P(b).x) < 2.8 && z < 1.3 && z > -2.9);
@@ -155,7 +157,7 @@ const ISLE = Math.SQRT2;   // 邊長 ×√2 ＝ 面積 2 倍
       orig.mousePressed.call({ ui: [], _at: () => LISTS[id].find((b) => b.id === key) }, 0, 0);
     }
   }
-  const keysOf = (id) => (id === 'island' ? TOWNS : LISTS[id]).map((t) => t.id);
+  const keysOf = (id) => (id === 'island' ? TOWNS : LISTS[id] || []).map((t) => t.id);
   const nearest = (st) => keysOf(st.id).find((key) => {
     const d = door(st.id, key);
     return Math.hypot(st.av.position.x - d.x, st.av.position.z - d.z) < 0.9;
@@ -238,14 +240,16 @@ const ISLE = Math.SQRT2;   // 邊長 ×√2 ＝ 面積 2 倍
   }
   const active = () => {
     const d = SceneManager._def;
-    return d && d._3d && STAGE_CFG[SceneManager.current] && !UI.hasModal() && !SceneManager._tr;
+    return d && d._3d && (STAGE_CFG[SceneManager.current] || SceneManager.current === 'home') && !UI.hasModal() && !SceneManager._tr;
   };
   const pts = new Map();
   let start = null, dragged = false;
   window.addEventListener('pointerdown', (e) => {
     if (!active() || e.button > 0 || e.target.tagName === 'BUTTON') return;
     const r = rect(), k = CONFIG.CANVAS_W / r.width, x = (e.clientX - r.left) * k, y = (e.clientY - r.top) * k;
-    const onUI = (x >= 0 && x <= CONFIG.CANVAS_W && y >= 0 && y < CONFIG.HUD_H) || SceneManager._def.ui.some((b) => UI._hit(b, x, y));
+    const house = SceneManager.current === 'home';
+    const ox = house ? (CONFIG.CANVAS_W - 960) / 2 : 0, oy = house ? (CONFIG.CANVAS_H - 600) / 2 : 0;
+    const onUI = (y >= 0 && y < CONFIG.HUD_H) || (house && x - ox > 612) || SceneManager._def.ui.some((b) => UI._hit(b, x - ox, y - oy));
     if (onUI) return;
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pts.size === 1) { start = { x: e.clientX, y: e.clientY }; dragged = false; } else dragged = true;
@@ -510,4 +514,92 @@ const ISLE = Math.SQRT2;   // 邊長 ×√2 ＝ 面積 2 倍
       { label: '取消', cancel: true }
     ]
   });
+})();
+
+/* ===== 3D 玩家小屋 ===== */
+(function () {
+  if (typeof THREE === 'undefined') return;
+  STAGE_CFG.room = { target: [1.5, 0.6, -1], view: 11, min: 7, max: 18, shadow: 9, fog: [50, 110] };
+
+  function buildRoom(st) {
+    const S = Stage3D, g = st.scene, has = (id) => player.house.furniture.includes(id);
+    st.blocks = [];
+    const box = (w, h, d, c, x, y, z, parent) => {
+      const m = S._box(parent || g, w, h, d, c, x, y, z); m.castShadow = m.receiveShadow = true; return m;
+    };
+    const solid = (x, z, w, d) => st.blocks.push([x, z, w, d]);
+    box(30, 0.1, 30, '#7fbf7a', 0, -0.2, 0);                      // 屋外草地
+    box(8.2, 0.2, 6.4, '#c9a67a', 0, -0.04, 0);                   // 地板
+    const wall = ['#f3e6d3', '#dcebf5', '#f8e1d4'][player.house.level - 1] || '#f3e6d3';
+    const back = new THREE.Group(), left = new THREE.Group(); g.add(back, left);
+    box(8.2, 3, 0.2, wall, 0, 1.5, -3.1, back);
+    box(0.2, 3, 6.4, wall, -4.1, 1.5, 0, left);
+    box(1.6, 1.2, 0.06, '#9fd4f0', 0.2, 1.8, -2.98, back);        // 窗
+    box(0.06, 1.2, 0.06, '#ffffff', 0.2, 1.8, -2.94, back);
+    if (has('furn_curtain')) [-0.75, 1.15].forEach((x) => box(0.35, 1.6, 0.1, '#5b6fb0', x, 1.75, -2.9, back));
+    if (has('furn_ac')) box(1.3, 0.4, 0.3, '#f5f7fa', 2.6, 2.5, -2.85, back);
+
+    box(1.8, 0.4, 2.6, '#8a5a2b', -3, 0.26, -1.6);                // 床
+    box(1.7, has('furn_mattress') ? 0.35 : 0.2, 2.5, '#e5534b', -3, 0.6, -1.6);
+    box(1.2, 0.18, 0.55, '#ffffff', -3, 0.82, -2.45); solid(-3, -1.6, 1.8, 2.6);
+
+    box(2, 0.1, 0.9, '#8e5b3a', 2.6, 0.95, -2.4);                 // 書桌與電腦
+    [1.7, 3.5].forEach((x) => box(0.1, 0.9, 0.8, '#6b4a2b', x, 0.5, -2.4));
+    box(0.8, 0.5, 0.05, '#2b3440', 2.5, 1.35, -2.6); solid(2.6, -2.4, 2, 0.9);
+    if (has('furn_lamp')) { box(0.08, 0.45, 0.08, '#3a3f4a', 3.3, 1.22, -2.5); box(0.3, 0.2, 0.3, '#ffd966', 3.3, 1.5, -2.5); }
+    if (has('furn_sofa')) {
+      box(0.9, 0.4, 2, '#4f9d8c', -3.5, 0.3, 1.5); box(0.25, 0.9, 2, '#3f8272', -3.9, 0.6, 1.5); solid(-3.5, 1.5, 1, 2);
+    }
+    if (has('furn_plant')) { box(0.4, 0.4, 0.4, '#c8553d', 3.6, 0.26, 0.2); S._tree(g, 3.6, 0.45, 0.2, 0.7); solid(3.6, 0.2, 0.5, 0.5); }
+    box(2.6, 0.03, 1.8, '#e9c46a', 0, 0.08, 0);                   // 地毯
+
+    player.pets.slice(0, 6).forEach((pet, i) => {
+      const c = { cat: '#f4a261', dog: '#9d6b45', hamster: '#f2d29b' }[pet.type] || '#bbbbbb';
+      const x = 0.6 + (i % 3) * 0.8, z = 1.3 + Math.floor(i / 3) * 0.8;
+      box(0.45, 0.25, 0.25, c, x, 0.24, z); box(0.24, 0.24, 0.24, c, x + 0.27, 0.45, z);
+    });
+
+    const light = new THREE.PointLight('#ffd9a0', 0, 12, 2);
+    light.position.set(0, 2.6, 0); g.add(light);
+    st.lamps.push({ mat: { emissiveIntensity: 0 }, light });
+    st.anim = () => {                                             // 固定鏡頭；擋住視線的牆自動隱藏
+      const a = THREE.MathUtils.degToRad(WORLD3D.AZIMUTH);
+      back.visible = Math.cos(a) > -0.1; left.visible = Math.sin(a) > -0.1;
+      st.target.set(...st.cfg.target);
+    };
+  }
+
+  const build0 = Stage3D._build;
+  Stage3D._build = function (id) {
+    if (id !== 'room') return build0.call(this, id);
+    const st = this._newStage(id);
+    buildRoom(st);
+    st.scene.updateMatrixWorld(true);
+    return st;
+  };
+
+  const H = HomeScene, enter0 = H.onEnter, house0 = H._drawHouse;
+  H.onEnter = function (p) {
+    enter0.call(this, p);
+    this._3d = false;
+    if (this.setupMode || !Stage3D.init()) return;
+    const old = Stage3D.stages.room;          // 每次進屋重建，才會反映新買的家具
+    if (old) old.scene.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
+    delete Stage3D.stages.room;
+    WORLD3D.AZIMUTH = 38;
+    this._3d = Stage3D.show('room');
+  };
+  H._drawHouse = function () {
+    if (!this._3d) return house0.call(this);
+    clear();
+    Stage3D.frame(null);
+    UI.drawAll(this.ui);
+    this._drawBudget();
+    const a = CONFIG.ACTIONS.rest;
+    push(); noStroke(); fill(14, 28, 46, 220); rect(24, 536, 572, 52, 10);
+    fill(255); textAlign(LEFT, CENTER); textSize(14);
+    text('AP ' + player.ap + '/' + player.apMax + '　今天休息 ' + Day.counter('rest') + '/' + a.perDay + '　睡眠預估體力 +' + Day.sleepPreview(false).actual, 38, 551);
+    text('方向鍵或點地板走動，拖曳旋轉視角', 38, 574);
+    pop();
+  };
 })();

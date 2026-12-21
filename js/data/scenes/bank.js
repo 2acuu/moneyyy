@@ -932,7 +932,7 @@ const BankScene = {
     pop();
     bankChart(640, 400, 276, 100, [{ pts: pts.length > 1 ? pts : [0, 0], col: '#2e9e5b', label: '存款總額' }]);
     push(); textAlign(LEFT, TOP); textSize(12); fill(C.textMuted); textStyle(NORMAL);
-    text('每週利息會無條件捨去到整數元；餘額太少時，一週的利息可能不到 $1。', 640, 512, 276);
+    text('每週利息會無條件捨去到整數元；餘額太少時沒有利息', 640, 512, 276);
     pop();
   },
 
