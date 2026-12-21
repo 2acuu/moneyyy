@@ -17,22 +17,18 @@ Promise.all(['400', '700'].map((w) => document.fonts.load(w + ' 88px ' + GAME_FO
     if (Stage3D.show('island')) Stage3D.setViewSize(24, true);
   }).catch(() => {});
 
-/* ---------- 6. 字體放大（小鎮標題 3 倍） ---------- */
+/* ---------- 6. 字體大小：照版面原本設計的尺寸，只調整大標題 ---------- */
 {
   const setup0 = window.setup;
   window.setup = function () {
+    const native = window.textSize.bind(window);   // 要在其他放大設定套用前先留下原本的函式
     setup0.apply(this, arguments);
-    const size0 = window.textSize.bind(window);
-    const big = (n) => {
-      if (n === 34) return 102;                 // 小鎮大標題 ×3
-      if (n === 24) return 30;                  // 面板標題受版面高度限制
-      if (n === 26) return 36;
-      if (n <= 12) return 15;
-      if (n === 13) return 16;
-      if (n <= 15) return 17;
-      return n <= 22 ? n + 2 : n;
+    const fit = (n) => {
+      if (n > 100) return 96;     // 首頁「理財島嶼」
+      if (n === 34) return 56;    // 小鎮大標題
+      return n;
     };
-    window.textSize = (n) => (n === undefined ? size0() : size0(big(n)));
+    window.textSize = (n) => (n === undefined ? native() : native(fit(n)));
   };
 }
 
