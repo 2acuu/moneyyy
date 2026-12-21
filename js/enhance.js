@@ -357,7 +357,7 @@ const ISLE = Math.SQRT2;   // 邊長 ×√2 ＝ 面積 2 倍
     const W = CONFIG.CANVAS_W, H = CONFIG.CANVAS_H;
     push();
     textAlign(CENTER, CENTER); textStyle(BOLD); stroke(8, 30, 55, 190); strokeJoin(ROUND); fill(255);
-    stroke('#9e1f18'); fill('#ffd36a'); strokeWeight(16); textSize(136); text('島嶼理財', W / 2, H * 0.2);
+    stroke('#006c76'); fill('#ffd36a'); strokeWeight(16); textSize(336); text('島嶼理財', W / 2, H * 0.2);
     stroke(8, 30, 55, 200); fill(255);
     strokeWeight(5); textSize(21); text('用一個學期，學會分配生活費、存錢、投資，還有識破詐騙', W / 2, H * 0.2 + 94);
     pop();
