@@ -4,7 +4,7 @@ const ISLE = 2;            // 島嶼邊長放大倍率
 (function () {
   const game = document.getElementById('game');
   const rect = () => game.getBoundingClientRect();
-  const touch = matchMedia('(pointer: coarse)').matches;
+  const touch = matchMedia('(pointer: coarse)').matches; 
 
   /* ---------- 版面與高畫質 ---------- */
   Object.assign(game.style, { position: 'relative', zIndex: '1', width: 'min(100vw, 160vh)' });

@@ -24,7 +24,7 @@ Promise.all(['400', '700'].map((w) => document.fonts.load(w + ' 88px ' + GAME_FO
     const native = window.textSize.bind(window);   // 要在其他放大設定套用前先留下原本的函式
     setup0.apply(this, arguments);
     const fit = (n) => {
-      if (n > 100) return 96;     // 首頁「理財島嶼」
+      if (n > 100) return 106;     // 首頁「理財島嶼」
       if (n === 34) return 56;    // 小鎮大標題
       return n;
     };
