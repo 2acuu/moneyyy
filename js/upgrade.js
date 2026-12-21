@@ -3,7 +3,7 @@
 
 /* ---------- 1. 全遊戲字型 ---------- */
 const GAME_FONT = '"Chiron GoRound TC"';
-CONFIG.FONT = GAME_FONT + ',"Segoe UI Emoji","Apple Color Emoji",sans-serif';
+CONFIG.FONT = 'Chiron GoRound TC';   // p5 會自行加引號：這裡只能放一個字型名稱，不能放清單
 {
   const s = document.createElement('style');
   s.textContent = 'body,body *,body::after,input,button{font-family:' + GAME_FONT + ',sans-serif!important}';
