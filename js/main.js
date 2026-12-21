@@ -125,6 +125,12 @@ if (d && d.hud !== false && UI.hudMousePressed(x, y)) return false;
     if (d && d.mouseReleased) d.mouseReleased(x, y);
   },
 
+  mouseDragged(x, y) {
+    if (SceneManager._tr || UI.hasModal()) return;
+    const d = SceneManager._def;
+    if (d && d.mouseDragged) d.mouseDragged(x, y);
+  },
+
   mouseWheel(e) {
     if (SceneManager._tr || UI.hasModal()) return;
     const d = SceneManager._def;
@@ -202,9 +208,9 @@ window.DEBUG = DEBUG;
 
 /* ---------- p5 入口 ---------- */
 function setup() {
+  pixelDensity(Math.min(window.devicePixelRatio || 1, 2));
   const c = createCanvas(CONFIG.CANVAS_W, CONFIG.CANVAS_H);
   c.parent('game');
-  pixelDensity(1);                               // 固定 1，避免高解析螢幕上效能下降
   frameRate(CONFIG.FPS);
   textFont(CONFIG.FONT);
   // 主動請求字型，載入完成後畫面會自動用新字型重畫
@@ -218,6 +224,11 @@ function setup() {
   if (CONFIG.DEV_TOOLS) validateQuestionBank();
 }
 
+function windowResized() {
+  resizeCanvas(CONFIG.CANVAS_W, CONFIG.CANVAS_H);
+  if (typeof Stage3D !== 'undefined') Stage3D.resize();
+}
+
 function draw() {
   UI.hover = false;
   SceneManager.update();
@@ -227,5 +238,6 @@ function draw() {
 
 function mousePressed()  { return InputRouter.mousePressed(mouseX, mouseY, mouseButton); }
 function mouseReleased() { return InputRouter.mouseReleased(mouseX, mouseY); }
+function mouseDragged()  { return InputRouter.mouseDragged(mouseX, mouseY); }
 function mouseWheel(e)   { return InputRouter.mouseWheel(e); }
 function keyPressed()    { return InputRouter.keyPressed(key, keyCode); }
