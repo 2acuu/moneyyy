@@ -26,6 +26,10 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.4/p5.min.js"></script>
 <script>window.p5 || document.write('<script src="lib/p5.min.js"><\/script>');</script>
 
+<!-- three.js（3D 島嶼用；載入失敗會自動退回 2D 島嶼） -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>window.THREE || document.write('<script src="lib/three.min.js"><\/script>');</script>
+
 <!-- 資料（純資料，不呼叫函式） -->
 <script src="js/data/questions.js"></script>
 <script src="js/data/questions_bank.js"></script>
@@ -51,6 +55,7 @@
 <script src="js/events.js"></script>
 <script src="js/data/scenes/stock.js"></script>
 <script src="js/data/scenes/settlement.js"></script> <!-- 必須在 home.js 之後 -->
+<script src="js/three-island.js"></script>   <!-- 3D 島嶼：必須在 map.js 之後、main.js 之前 -->
 <script src="js/main.js"></script>
 </body>
 </html>
