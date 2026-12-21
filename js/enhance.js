@@ -1,5 +1,6 @@
 'use strict';
 /* enhance.js：高畫質、全螢幕、拖曳視角、角色行走。必須放在 main.js 之後。 */
+const ISLE = Math.SQRT2;   // 邊長 ×√2 ＝ 面積 2 倍
 (function () {
   const game = document.getElementById('game');
   const rect = () => game.getBoundingClientRect();
@@ -107,7 +108,7 @@
   const LISTS = { homeTown: HOME_TOWN_BUILDINGS, financeTown: FINANCE_TOWN_BUILDINGS, lifeTown: LIFE_TOWN_BUILDINGS };
   const P = (t) => Stage3D.world(t.x, t.y);
   function door(id, key) {
-    if (id === 'island') { const p = P(townById(key)); return { x: p.x, z: p.z + 2 }; }
+    if (id === 'island') { const p = P(townById(key)); return { x: p.x * ISLE, z: p.z * ISLE + 2 }; }
     return { x: P(LISTS[id].find((b) => b.id === key)).x, z: 1.7 };
   }
   function walkable(id, x, z) {
@@ -115,8 +116,9 @@
       return x > -13 && x < 10 && z > -5 && z < 6.5 &&
         !LISTS[id].some((b) => Math.abs(x - P(b).x) < 2.8 && z < 1.3 && z > -2.9);
     }
+    x /= ISLE; z /= ISLE;
     const ps = TOWNS.map(P);
-    if (ps.some((p) => Math.hypot(x - p.x, z - p.z) < 1.3)) return false;    // 建築物本體
+    if (ps.some((p) => Math.hypot(x - p.x, z - p.z) < 1.3 / ISLE)) return false;    // 建築物本體
     if (ps.some((p) => Math.hypot(x - p.x, z - p.z) < 2.3)) return true;
     return ROADS.some(([a, b]) => {
       const A = P(townById(a)), B = P(townById(b)), dx = B.x - A.x, dz = B.z - A.z;
@@ -125,12 +127,13 @@
     });
   }
   const CELL = 0.4;
+  Stage3D.goTo = (key) => { const st = Stage3D.cur; st.goal = key; st.path = findPath(st.id, st.av.position, door(st.id, key)); };
   function findPath(id, from, to) {               // BFS：走到最接近目標的可走格子
     const k = (i, j) => i + ',' + j;
     const s = [Math.round(from.x / CELL), Math.round(from.z / CELL)];
     const prev = new Map([[k(...s), null]]), q = [s];
     let best = s, bd = Infinity;
-    for (let h = 0; h < q.length && h < 12000; h++) {
+    for (let h = 0; h < q.length && h < 30000; h++) {
       const [i, j] = q[h], d = Math.hypot(i * CELL - to.x, j * CELL - to.z);
       if (d < bd) { bd = d; best = q[h]; }
       if (d < CELL) break;
@@ -225,7 +228,7 @@
     const st = Stage3D.cur, near = st && st.av && nearest(st);
     const msg = (near ? (touch ? '點一下建築即可進入' : '按 Enter 進入') : (touch ? '點地面移動・拖曳旋轉・雙指縮放' : '方向鍵或點地面移動・拖曳旋轉・滾輪縮放')) + '　' + DayNight.label();
     push(); textSize(15); textAlign(LEFT, CENTER); stroke(0, 0, 0, 160); strokeWeight(4); fill(255);
-    text(msg, 24, CONFIG.CANVAS_H - 40); pop();
+    text(msg, 24, CONFIG.CANVAS_H - (SceneManager.current === 'island' ? 88 : 40)); pop();
   };
 
   /* ---------- 輸入：點擊移動、拖曳旋轉、雙指縮放 ---------- */
@@ -286,4 +289,130 @@
   });
   window.addEventListener('keyup', (e) => keys.delete(e.code));
   window.addEventListener('blur', () => { keys.clear(); pts.clear(); });
+})();
+
+/* ===== 全螢幕版面、3D 標題／設定頁、放大島嶼 ===== */
+(function () {
+  if (typeof THREE === 'undefined') return;
+  const game = document.getElementById('game');
+  Stage3D.world = (x, y) => ({ x: (x - 480) / WORLD3D.UNIT, z: (y - 300) / WORLD3D.UNIT });
+  Object.assign(STAGE_CFG.island, { view: 19, max: 55, shadow: 21, fog: [60, 135] });
+
+  /* 島嶼放大：陸地加寬加長，建築與樹維持原大小、位置外移 */
+  const build0 = Stage3D._buildIsland;
+  Stage3D._buildIsland = function (st) {
+    build0.call(this, st);
+    const out = (o) => { o.position.x *= ISLE; o.position.z *= ISLE; };
+    for (const c of st.scene.children) {
+      if (c === st.sun || c === st.hemi || (c.geometry && c.geometry.type === 'PlaneGeometry')) continue;
+      if (c.isGroup && !c.position.x && !c.position.z) {
+        if (c.children[0].isGroup) c.children.forEach(out);      // 樹
+        else c.scale.set(ISLE, 1, ISLE);                          // 陸地
+      } else out(c);
+    }
+    for (const it of Object.values(st.items)) { it.plate.x *= ISLE; it.plate.z = (it.plate.z - 2.5) * ISLE + 2.5; }
+  };
+
+  /* 依場景切換畫布比例：地圖類鋪滿視窗，其他面板維持 16:10 */
+  const FULL = ['title', 'island', 'homeTown', 'financeTown', 'lifeTown'];
+  let full = false;
+  function fit() {
+    const a = innerWidth / innerHeight;
+    const w = full && a > 1.6 ? Math.round(600 * a) : 960;
+    const h = full && a < 1.6 ? Math.round(960 / a) : 600;
+    CONFIG.CANVAS_W = w; CONFIG.CANVAS_H = h;
+    Object.assign(game.style, full
+      ? { width: '100vw', height: innerHeight + 'px', aspectRatio: 'auto' }
+      : { width: 'min(100vw, ' + innerHeight * 1.6 + 'px)', height: '', aspectRatio: '16 / 10' });
+    resizeCanvas(w, h, true);
+    pixelDensity(Math.min(3, Math.max(1, game.getBoundingClientRect().width * (devicePixelRatio || 1) / w)));
+  }
+  const enter0 = SceneManager._enter;
+  SceneManager._enter = function (id, params) {
+    full = Stage3D.init() && (FULL.includes(id) || (id === 'home' && (!!params.setup || !player.progress.setupDone)));
+    fit();
+    if (id === 'island') WORLD3D.AZIMUTH = 38;
+    enter0.call(this, id, params);
+  };
+  addEventListener('resize', () => setTimeout(fit, 150));
+
+  function backdrop() {                       // 緩慢環繞的 3D 島嶼
+    clear();
+    WORLD3D.AZIMUTH += 0.04;
+    Stage3D.frame(null);
+  }
+
+  /* 標題頁 */
+  const T = MapScenes.title, tEnter = T.onEnter, tDraw = T.draw;
+  T.onEnter = function () { tEnter.call(this); this._bg = Stage3D.show('island'); if (this._bg) Stage3D.setViewSize(24, true); };
+  T.onExit = () => Stage3D.hide();
+  T.draw = function () {
+    if (!this._bg) return tDraw.call(this);
+    backdrop();
+    const W = CONFIG.CANVAS_W, H = CONFIG.CANVAS_H;
+    push();
+    textAlign(CENTER, CENTER); textStyle(BOLD); stroke(8, 30, 55, 190); strokeJoin(ROUND); fill(255);
+    strokeWeight(10); textSize(84); text('島嶼理財', W / 2, H * 0.24);
+    strokeWeight(5); textSize(21); text('用一個學期，學會分配生活費、存錢、投資，還有識破詐騙', W / 2, H * 0.24 + 76);
+    pop();
+    Object.assign(this.ui[0], { x: W / 2 - 130, y: H * 0.72 });
+    UI.drawAll(this.ui);
+  };
+
+  /* 設定頁：面板置中，背景為 3D 島嶼 */
+  const off = () => ({ x: (CONFIG.CANVAS_W - 960) / 2, y: (CONFIG.CANVAS_H - 600) / 2 });
+  const hit0 = UI._hit.bind(UI);
+  function shifted(o, fn) {
+    const prev = UI._hit;
+    UI._hit = (b, x, y) => hit0(b, x - o.x, y - o.y);
+    try { return fn(); } finally { UI._hit = prev; }
+  }
+  const H = HomeScene, hEnter = H.onEnter, hExit = H.onExit, hDraw = H._drawSetup, hPress = H.mousePressed, inZone = H._inZone, fieldRect = H._fieldRect;
+  H.onEnter = function (p) {
+    hEnter.call(this, p);
+    if (this.setupMode && Stage3D.show('island')) Stage3D.setViewSize(24, true);
+  };
+  H.onExit = function () { hExit.call(this); Stage3D.hide(); };
+  H._inZone = function (z, x, y) { const o = off(); return inZone.call(this, z, x - o.x, y - o.y); };
+  H._fieldRect = function (n) { const r = fieldRect.call(this, n), o = off(); return [r[0] + o.x, r[1] + o.y, r[2], r[3]]; };
+  H.mousePressed = function (x, y) {
+    return this.setupMode ? shifted(off(), () => hPress.call(this, x, y)) : hPress.call(this, x, y);
+  };
+  H._drawSetup = function () {
+    backdrop();
+    const o = off(), bg = window.background;
+    window.background = () => {};            // 不讓原本的底色蓋掉 3D
+    push(); translate(o.x, o.y);
+    try { shifted(o, () => hDraw.call(this)); } finally { window.background = bg; pop(); }
+  };
+
+  /* 寬螢幕時 HUD 內容置中 */
+  const hud0 = UI.drawHUD, hudPress = UI.hudMousePressed;
+  const hx = () => (CONFIG.CANVAS_W - 960) / 2;
+  UI.drawHUD = function () {
+    const x = hx(), w = CONFIG.CANVAS_W;
+    if (x <= 0) return hud0.call(this);
+    push(); noStroke(); fill(CONFIG.COLORS.hudBg);
+    rect(0, 0, x, CONFIG.HUD_H); rect(x + 960, 0, x + 1, CONFIG.HUD_H);
+    translate(x, 0); CONFIG.CANVAS_W = 960;
+    try { shifted({ x, y: 0 }, () => hud0.call(this)); } finally { CONFIG.CANVAS_W = w; pop(); }
+  };
+  UI.hudMousePressed = function (x, y) { return hudPress.call(this, x - Math.max(0, hx()), y); };
+
+  /* 地圖：右上選單＋底部小鎮快捷列 */
+  const I = MapScenes.island, iEnter = I.onEnter, iDraw = I.draw;
+  I.onEnter = function () {
+    iEnter.call(this);
+    if (!this._3d) return;
+    this.nav = TOWNS.map((t) => UI.button({ w: 170, h: 48, size: 17, label: t.emoji + ' ' + t.name, style: 'secondary', onClick: () => Stage3D.goTo(t.id) }));
+    this.ui.push(...this.nav);
+  };
+  I.draw = function () {
+    if (this._3d) {
+      const W = CONFIG.CANVAS_W;
+      Object.assign(this.ui[0], { x: W - 126, y: CONFIG.HUD_H + 12 });
+      this.nav.forEach((b, i) => Object.assign(b, { x: W / 2 - 449 + i * 182, y: CONFIG.CANVAS_H - 64 }));
+    }
+    iDraw.call(this);
+  };
 })();
