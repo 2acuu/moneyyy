@@ -675,7 +675,10 @@ const ISLE = 2;            // 島嶼邊長放大倍率
     TOWNS.forEach((t, i) => {
       const p = at(t.id);
       [[-2.6, -1.2], [2.7, -0.8], [2.3, 1.7]].forEach(([dx, dz], k) => { if ((i * 3 + k) % 2) palm(g, p.x + dx, 0.35, p.z + dz, 1.5 + ((i + k) % 3) * 0.3); });   // 椰子樹減半
-      scooter(g, p.x - 2.3, 0.38, p.z + 0.2, '#3d85c6'); scooter(g, p.x - 2.3 + 0.45, 0.38, p.z + 0.2, '#e5534b');
+      if (t.id !== 'mall') {
+        scooter(g, p.x - 2.3, 0.38, p.z + 0.2, '#3d85c6');
+        scooter(g, p.x - 2.3 + 0.45, 0.38, p.z + 0.2, '#e5534b');
+      }
     });
     let p = at('homeTown'); temple(g, p.x, 0.35, p.z - 2.3, 0.75); solid(p.x, p.z - 2.3, 2, 1.4);
     p = at('stockMarket'); tower(g, p.x + 0.4, 0.35, p.z - 2.2); solid(p.x + 0.4, p.z - 2.2, 1.4, 1.4);

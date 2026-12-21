@@ -45,7 +45,7 @@ const PET_START_HAPPINESS = 50;
 const APPEARANCE_OPTIONS = {
   skin:   ['#f8d9bd', '#f2c9a0', '#e0ac7e', '#c68c5d', '#9d6b45', '#6f4a32'],
   hair:   ['#1f1a17', '#3b2a20', '#6b4423', '#b5772f', '#d9b25f', '#8a8f98'],
-  hairStyle: [{ id: 0, name: '短髮' }, { id: 1, name: '長髮' }, { id: 2, name: '馬尾' }, { id: 3, name: '平頭' }],
+  hairStyle: [{ id: 0, name: '短髮' }, { id: 1, name: '長髮' }, { id: 2, name: '馬尾' }, { id: 3, name: '光頭' }],
   top:    ['#4a90d9', '#e5534b', '#2e9e5b', '#f5a623', '#8e5bd9', '#3a3f4a', '#f2f2f2', '#e86fa1'],
   bottom: ['#555555', '#2b3a67', '#7a5a3a', '#3f6b4f', '#b8b8b8'],
   accessory: [{ id: null, name: '無' }, { id: 'glasses', name: '眼鏡' }, { id: 'cap', name: '帽子' }]
