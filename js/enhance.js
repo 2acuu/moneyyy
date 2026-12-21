@@ -356,8 +356,8 @@ const ISLE = Math.SQRT2;   // 邊長 ×√2 ＝ 面積 2 倍
     const W = CONFIG.CANVAS_W, H = CONFIG.CANVAS_H;
     push();
     textAlign(CENTER, CENTER); textStyle(BOLD); stroke(8, 30, 55, 190); strokeJoin(ROUND); fill(255);
-    strokeWeight(10); textSize(84); text('島嶼理財', W / 2, H * 0.24);
-    strokeWeight(5); textSize(21); text('用一個學期，學會分配生活費、存錢、投資，還有識破詐騙', W / 2, H * 0.24 + 76);
+    strokeWeight(10); textSize(154); text('島嶼理財', W / 2, H * 0.24);
+    strokeWeight(5); textSize(40); text('用一個學期，學會分配生活費、存錢、投資，還有識破詐騙', W / 2, H * 0.24 + 76);
     pop();
     Object.assign(this.ui[0], { x: W / 2 - 130, y: H * 0.77 });
     UI.drawAll(this.ui);
@@ -505,7 +505,7 @@ const ISLE = Math.SQRT2;   // 邊長 ×√2 ＝ 面積 2 倍
       '\n寵物：' + player.pets.length + ' 隻\n目前：遊玩第 ' + playedDays() + ' 天';
   }
   MapScenes.island.openMenu = () => UI.dialog({
-    title: '選單', icon: '☰', body: '想了解什麼？',
+    title: '選單', icon: '☰',
     buttons: [
       { label: '小鎮介紹', primary: true, onClick: () => pages('小鎮介紹', TOWN_HELP, 0) },
       { label: '遊戲說明', primary: true, onClick: () => pages('設定與機制', RULE_HELP.concat(mySettings()), 0) },
