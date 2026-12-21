@@ -581,3 +581,21 @@ for (const it of items) {
   /** 只處理 HUD 的按鈕；回傳 true 代表點擊已被吃掉 */
   hudMousePressed(x, y) { return this._endBtn ? this.clickAll([this._endBtn], x, y) : false; }
 };
+function wrapTextP5(str, maxWidth, fontSize) {
+  push();
+  textSize(fontSize);
+  const lines = [];
+  let current = '';
+  for (const ch of str) {
+    const next = current + ch;
+    if (textWidth(next) > maxWidth && current.length > 0) {
+      lines.push(current);
+      current = ch;
+    } else {
+      current = next;
+    }
+  }
+  if (current) lines.push(current);
+  pop();
+  return lines;
+}
