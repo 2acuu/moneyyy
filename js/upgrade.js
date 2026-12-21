@@ -15,7 +15,7 @@ Promise.all(['400', '700'].map((w) => document.fonts.load(w + ' 88px ' + GAME_FO
     if (typeof Stage3D === 'undefined' || SceneManager.current !== 'title' || !Stage3D.stages.island) return;
     delete Stage3D.stages.island;
     if (Stage3D.show('island')) Stage3D.setViewSize(24, true);
-  }).catch(() => {});
+  }).catch(() => {}); 
 
 /* ---------- 6. 字體大小：照版面原本設計的尺寸，只調整大標題 ---------- */
 {
