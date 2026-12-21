@@ -329,7 +329,7 @@ const ISLE = Math.SQRT2;   // 邊長 ×√2 ＝ 面積 2 倍
   }
   const enter0 = SceneManager._enter;
   SceneManager._enter = function (id, params) {
-    full = Stage3D.init() && (FULL.includes(id) || (id === 'home' && (!!params.setup || !player.progress.setupDone)));
+    full = Stage3D.init();
     fit();
     if (id === 'island') WORLD3D.AZIMUTH = 38;
     enter0.call(this, id, params);
@@ -355,7 +355,7 @@ const ISLE = Math.SQRT2;   // 邊長 ×√2 ＝ 面積 2 倍
     strokeWeight(10); textSize(84); text('島嶼理財', W / 2, H * 0.24);
     strokeWeight(5); textSize(21); text('用一個學期，學會分配生活費、存錢、投資，還有識破詐騙', W / 2, H * 0.24 + 76);
     pop();
-    Object.assign(this.ui[0], { x: W / 2 - 130, y: H * 0.72 });
+    Object.assign(this.ui[0], { x: W / 2 - 130, y: H * 0.77 });
     UI.drawAll(this.ui);
   };
 
@@ -415,4 +415,99 @@ const ISLE = Math.SQRT2;   // 邊長 ×√2 ＝ 面積 2 倍
     }
     iDraw.call(this);
   };
+})();
+
+/* ===== 大字體、遊戲介紹、說明選單、遊玩天數、面板全螢幕 ===== */
+(function () {
+  /* 小字加大（16 以上維持原樣，避免版面爆開） */
+  const setup0 = window.setup;
+  window.setup = function () {
+    const size0 = window.textSize.bind(window);
+    window.textSize = (n) => (n === undefined ? size0() : size0(n < 16 ? Math.min(16, n + 2) : n));
+    setup0();
+  };
+
+  /* 面板場景（銀行、百貨、股市、學校…）：背景鋪滿視窗，內容置中 */
+  function centered(self, fn) {
+    const W = CONFIG.CANVAS_W, H = CONFIG.CANVAS_H, mx = window.mouseX, my = window.mouseY;
+    const x = (W - 960) / 2, y = (H - 600) / 2;
+    CONFIG.CANVAS_W = 960; CONFIG.CANVAS_H = 600;
+    window.mouseX = mx - x; window.mouseY = my - y;
+    push(); translate(x, y);
+    try { return fn(x, y); } finally { pop(); CONFIG.CANVAS_W = W; CONFIG.CANVAS_H = H; window.mouseX = mx; window.mouseY = my; }
+  }
+  for (const [id, s] of Object.entries(MapScenes)) {
+    if (['title', 'island', 'homeTown', 'financeTown', 'lifeTown'].includes(id)) continue;
+    for (const name of ['onEnter', 'update', 'draw', 'mousePressed']) {
+      const f = s[name];
+      if (!f) continue;
+      s[name] = function (...args) {
+        const setupPage = id === 'home' && (name === 'onEnter'
+          ? (!!(args[0] && args[0].setup) || !player.progress.setupDone) : this.setupMode);
+        if (setupPage) return f.apply(this, args);
+        return centered(this, (x, y) => f.apply(this, name === 'mousePressed' ? [args[0] - x, args[1] - y] : args));
+      };
+    }
+  }
+
+  /* 遊玩天數：顯示在狀態列右側 */
+  const playedDays = () => ((player.semester || 1) - 1) * CONFIG.SEMESTER_WEEKS * 7 + (player.week - 1) * 7 + player.day;
+  const hud0 = UI.drawHUD;
+  UI.drawHUD = function () {
+    const text0 = window.text;
+    window.text = (s, x, y, ...r) => {
+      if (typeof s === 'string' && /^第 \d+ 週/.test(s)) {
+        text0(s, x, y - 10);
+        push(); fill(CONFIG.COLORS.money); textStyle(BOLD); text0('遊玩第 ' + playedDays() + ' 天', x, y + 11); pop();
+      } else text0(s, x, y, ...r);
+    };
+    try { hud0.call(this); } finally { window.text = text0; }
+  };
+
+  /* 標題頁簡介 */
+  const T = MapScenes.title, tDraw = T.draw;
+  T.draw = function () {
+    tDraw.call(this);
+    const W = CONFIG.CANVAS_W, y = CONFIG.CANVAS_H * 0.24 + 108;
+    push(); noStroke(); fill(10, 30, 52, 220); rect(W / 2 - 300, y, 600, 148, 14);
+    fill(255); textAlign(CENTER, CENTER); textSize(18);
+    ['你是大學生，要靠生活費撐過 16 週的學期',
+     '每天分配行動點：打工、上課、休息、逛街、投資',
+     '留意帳單、突發事件和詐騙，別讓自己破產',
+     '期末依儲蓄、消費、風險與預備金給出評等'].forEach((l, i) => text(l, W / 2, y + 27 + i * 32));
+    pop();
+  };
+
+  /* 選單說明 */
+  const TOWN_HELP = [
+    '🏠 住宅鎮\n玩家小屋：休息、睡覺結束今天、查看本月預算。\n結算屋：本週收支、跳到週末、學期雷達圖。\n\n🏦 理財鎮\n銀行：存提款、預備金、信用卡、分期、理財教室。\n防詐中心：六種詐騙教學與挑戰題。',
+    '🎓 生活鎮\n打工中心：賺錢，但消耗體力、也影響學業。\n學校：上課、作業、自習、運動、考試、暑修。\n\n📈 模擬股市\n買賣 ETF 與個股，價格每週結算後更新。\n\n🛍️ 百貨鎮\n食物、交通工具、家具、寵物、服飾與彩券。'
+  ];
+  const RULE_HELP = [
+    '⏰ 時間與行動點\n每天 5 AP，至少用 2 AP 才能結束今天。\n7 天為一週，一學期 16 週。\n睡覺恢復體力；體力或心情歸零，隔天 AP 減少。\n\n🚶 通勤\n前往其他小鎮依通勤方式扣 AP 與體力。\n在島上走路本身不扣。',
+    '💰 金錢\n第 1、5、9、13 週入帳生活費並扣固定支出。\n活存年利率 1.5%，信用卡循環年息 15%。\n連續 2 個月欠繳會破產。\n\n🎓 學業\n第 8 週期中考、第 16 週期末考。\n被當 2 科或期末學業低於 40 會延畢。\n理財與防詐挑戰全對可得 $500（每主題一次）。'
+  ];
+  function pages(title, list, i) {
+    const buttons = [];
+    if (i > 0) buttons.push({ label: '上一頁', onClick: () => pages(title, list, i - 1) });
+    if (i < list.length - 1) buttons.push({ label: '下一頁', primary: true, onClick: () => pages(title, list, i + 1) });
+    buttons.push({ label: '關閉', cancel: true });
+    UI.dialog({ title: title + '（' + (i + 1) + '/' + list.length + '）', icon: '📘', body: list[i], buttons });
+  }
+  function mySettings() {
+    const f = player.monthlyFixed, m = COMMUTE_MODES[f.commuteMode];
+    return '⚙️ 我的設定\n每月生活費：$' + UI.fmt(player.income.allowance) + '\n房租：$' + UI.fmt(f.rent) +
+      '\n通勤：' + m.name + '（月費 $' + UI.fmt(f.commute) + '）\n其他固定花費：$' + UI.fmt(f.other) +
+      '\n寵物：' + player.pets.length + ' 隻\n目前：遊玩第 ' + playedDays() + ' 天';
+  }
+  MapScenes.island.openMenu = () => UI.dialog({
+    title: '選單', icon: '☰', body: '想了解什麼？',
+    buttons: [
+      { label: '小鎮介紹', primary: true, onClick: () => pages('小鎮介紹', TOWN_HELP, 0) },
+      { label: '遊戲說明', primary: true, onClick: () => pages('設定與機制', RULE_HELP.concat(mySettings()), 0) },
+      { label: '回到標題', onClick: () => Game.requestBackToTitle() },
+      { label: '重新開始', danger: true, onClick: () => Game.requestRestart() },
+      { label: '取消', cancel: true }
+    ]
+  });
 })();
